@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bankruptcy Document Pipeline Demonstration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+        }
+
+        .panel-explanation {
+            background: #f5f7ff;
+            border-left: 4px solid #667eea;
+            padding: 12px 15px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #444;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .panel:first-child {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            height: auto;
+        }
+
+        .panel:first-child h2 {
+            width: 100%;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .panel:first-child button {
+            width: 100%;
+            padding: 15px 60px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .info-badge {
+            display: block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .demo-notice {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+            color: #1b5e20;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        .pdf-preview {
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            padding: 40px;
+            background: white;
+            max-height: 600px;
+            overflow-y: auto;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .pdf-header {
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .pdf-section {
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .pdf-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pdf-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 10px;
+            margin-bottom: 3px;
+        }
+
+        .pdf-value {
+            border-bottom: 1px solid #333;
+            padding: 2px 0;
+            min-height: 18px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .extraction-log {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 0px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .extraction-item {
+            padding: 6px 0;
+            border-bottom: 1px solid #e0e0ff;
+            color: #333;
+        }
+
+        .extraction-item:last-child {
+            border-bottom: none;
+        }
+
+        .sheet-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+            margin-top: 30px;
+        }
+
+        .sheet-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+        }
+
+        .sheet-section-explanation {
+            background: #f5f7ff;
+            border-left: 4px solid #667eea;
+            padding: 12px 15px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #444;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .sheet-container {
+            overflow-x: auto;
+        }
+
+        .mock-sheet {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            background: white;
+            margin-top: 15px;
+        }
+
+        .mock-sheet th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #555;
+        }
+
+        .mock-sheet td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            color: #333;
+        }
+
+        .mock-sheet tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+
+        .mock-sheet tr:hover {
+            background: #f0f4ff;
+        }
+
+        .placeholder-row {
+            color: #999;
+            text-align: center;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Bankruptcy Document Pipeline Demonstration</h1>
+            <p>Automated extraction, name matching, and database verification workflow</p>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>1. Generate Document</h2>
+                <div class="panel-explanation">
+                    Simulates pulling a bankruptcy form (Form 309A) from Google Drive. This represents the first stage where documents are retrieved and prepared for processing.
+                </div>
+                <button onclick="generateRandomData()">🎲 Generate Random Data</button>
+                <div class="info-badge">Creates randomized bankruptcy case data</div>
+                <div class="demo-notice">
+                    ⚠️ This demo uses 100% randomized names and states<br>
+                    <strong>No real or actual data is used</strong>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>2. Extract Form Data</h2>
+                <div class="panel-explanation">
+                    Parsed bankruptcy form data including debtor names, Social Security numbers, case number, state, and filing date. This is the raw extracted information from the PDF document.
+                </div>
+                <div class="pdf-preview" id="pdfPreview">
+                    <div style="color: #999; text-align: center; padding: 40px 20px;">
+                        Generate a case to preview the form data
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>3. PDF Processing Pipeline</h2>
+            <div class="panel-explanation">
+                This shows the extraction process: scanning the PDF, parsing fields (case number, SSN, state), generating case number variants, and extracting debtor names. The system is ready to move the data to the spreadsheet for the next stage.
+            </div>
+            <div class="extraction-log" id="extractionLog">
+                <div class="extraction-item" style="color: #999; text-align: center; padding: 20px 0;">
+                    Waiting for PDF analysis...
+                </div>
+            </div>
+        </div>
+
+        <div class="sheet-section">
+            <h2>4. Google Sheets – Uploaded Cases</h2>
+            <div class="sheet-section-explanation">
+                Extracted data from PDFs is uploaded here. The system generates name variations to handle edge cases (suffixes like Jr./Sr., hyphenated surnames). Each variation is entered separately so the database matching engine can catch different forms of the same person—preventing duplicate processing and ensuring comprehensive record matching.
+            </div>
+            <div style="background: #fffbea; border-left: 4px solid #ffc107; padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 0.9em; color: #333;">
+                <strong>ℹ️ Name Variation Strategy:</strong> 
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li><strong>Suffixes:</strong> Entries with and without (e.g., "Daniel Martin Jr." and "Daniel Martin")</li>
+                    <li><strong>Hyphenated surnames:</strong> Full name plus each component (e.g., "William Smith-Taylor", "William Taylor", "William Smith")</li>
+                </ul>
+                <strong style="display: block; margin-top: 10px;">⚠️ Safety mechanism:</strong> Once a match is found for any name variation, other versions are not searched—preventing legitimate name variations from being misused.
+            </div>
+            <div class="sheet-container">
+                <table class="mock-sheet" id="mockSheet">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Case Number</th>
+                            <th>SSN (Last 4)</th>
+                            <th colspan="4">Debtor Names</th>
+                            <th>State</th>
+                            <th>Match</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="placeholder-row">
+                            <td colspan="9">No data uploaded yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sheet-section">
+            <h2>5. Database Matching & Verification</h2>
+            <div class="sheet-section-explanation">
+                For each extracted name variation, the system executes SQL queries against the backend database, searching for matches on first name, last name, SSN (last 4 digits), and state. When a match is found, the corresponding user record is highlighted and flagged. This enables real-time verification and identification of relevant records in your user database.
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h3 style="color: #333; font-size: 1em; margin-bottom: 10px; border-bottom: 2px solid #667eea; padding-bottom: 8px;">Query Log</h3>
+                    <div class="extraction-log" id="matchLog" style="max-height: 250px;">
+                        <div class="extraction-item" style="color: #999; text-align: center;">
+                            Waiting for queries...
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 style="color: #333; font-size: 1em; margin-bottom: 10px; border-bottom: 2px solid #4caf50; padding-bottom: 8px;">User Records</h3>
+                    <div class="sheet-container" style="max-height: 250px; overflow-y: auto;">
+                        <table class="mock-sheet" style="margin-top: 0; font-size: 0.8em;">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>First</th>
+                                    <th>Last</th>
+                                    <th>SSN4</th>
+                                    <th>State</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matchTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const states = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'];
+        
+        const firstNames = ['James', 'Mary', 'Robert', 'Patricia', 'Michael', 'Jennifer', 'William', 'Linda', 'David', 'Barbara', 'Richard', 'Susan', 'Joseph', 'Jessica', 'Thomas', 'Sarah', 'Charles', 'Karen', 'Christopher', 'Nancy', 'Daniel', 'Lisa', 'Matthew', 'Betty', 'Anthony', 'Margaret', 'Mark', 'Sandra', 'Donald', 'Ashley', 'Steven', 'Kimberly', 'Paul', 'Emily', 'Andrew', 'Donna', 'Joshua', 'Michelle', 'Kenneth', 'Dorothy'];
+        
+        const surnames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Wilson', 'Anderson', 'Thomas', 'Taylor', 'Moore', 'Jackson', 'Martin'];
+        
+        const suffixes = ['Jr.', 'Sr.', 'II', 'III', 'IV'];
+        
+        const mockUsers = [
+            { id: 1, firstName: "James", lastName: "Smith", ssn4: "6789", state: "Ohio" },
+            { id: 2, firstName: "Mary", lastName: "Johnson", ssn4: "6789", state: "California" },
+            { id: 3, firstName: "Robert", lastName: "Williams", ssn4: "6789", state: "Texas" },
+            { id: 4, firstName: "Patricia", lastName: "Brown", ssn4: "6789", state: "Florida" },
+            { id: 5, firstName: "Michael", lastName: "Jones", ssn4: "6789", state: "Pennsylvania" },
+            { id: 6, firstName: "Jennifer", lastName: "Garcia", ssn4: "6789", state: "New York" },
+            { id: 7, firstName: "William", lastName: "Miller", ssn4: "6789", state: "Illinois" },
+            { id: 8, firstName: "Linda", lastName: "Davis", ssn4: "6789", state: "Georgia" },
+            { id: 9, firstName: "David", lastName: "Rodriguez", ssn4: "6789", state: "Virginia" },
+            { id: 10, firstName: "Barbara", lastName: "Martinez", ssn4: "6789", state: "North Carolina" },
+            { id: 11, firstName: "Richard", lastName: "Hernandez", ssn4: "6789", state: "Massachusetts" },
+            { id: 12, firstName: "Susan", lastName: "Lopez", ssn4: "6789", state: "Arizona" },
+            { id: 13, firstName: "Joseph", lastName: "Gonzalez", ssn4: "6789", state: "Colorado" },
+            { id: 14, firstName: "Jessica", lastName: "Wilson", ssn4: "6789", state: "Michigan" },
+            { id: 15, firstName: "Thomas", lastName: "Anderson", ssn4: "6789", state: "Tennessee" },
+            { id: 16, firstName: "Sarah", lastName: "Thomas", ssn4: "6789", state: "Missouri" },
+            { id: 17, firstName: "Charles", lastName: "Taylor", ssn4: "6789", state: "Maryland" },
+            { id: 18, firstName: "Karen", lastName: "Moore", ssn4: "6789", state: "Minnesota" },
+            { id: 19, firstName: "Christopher", lastName: "Jackson", ssn4: "6789", state: "Wisconsin" },
+            { id: 20, firstName: "Nancy", lastName: "Martin", ssn4: "6789", state: "Nevada" }
+        ];
+
+        function getRandomElement(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generateName() {
+            let name = getRandomElement(firstNames);
+            let surname = getRandomElement(surnames);
+            if (Math.random() < 0.3) {
+                surname += '-' + getRandomElement(surnames);
+            }
+            if (Math.random() < 0.1) {
+                const char = Math.random() < 0.5 ? "'" : '-';
+                const nameArr = name.split('');
+                const insertPos = Math.floor(Math.random() * (nameArr.length - 1)) + 1;
+                nameArr.splice(insertPos, 0, char);
+                name = nameArr.join('');
+            }
+            let fullName = name + ' ' + surname;
+            return fullName;
+        }
+
+        function extractNameParts(fullName) {
+            const parts = fullName.trim().split(' ');
+            if (parts.length === 0) return fullName;
+            const firstName = parts[0];
+            const lastNameWithSuffix = parts.slice(1).join(' ');
+            return `${firstName} ${lastNameWithSuffix}`;
+        }
+
+        function generateNameVariations(fullName) {
+            const variations = [];
+            const fullNameTrimmed = fullName.trim();
+            const parts = fullNameTrimmed.split(' ');
+            if (parts.length < 2) return [fullNameTrimmed];
+            
+            const firstName = parts[0];
+            const restOfName = parts.slice(1);
+            
+            let suffixStr = '';
+            let lastNameParts = [...restOfName];
+            
+            const lastPart = lastNameParts[lastNameParts.length - 1];
+            if (suffixes.some(suffix => lastPart === suffix)) {
+                suffixStr = lastPart;
+                lastNameParts.pop();
+            }
+            
+            const baseLastName = lastNameParts.join(' ');
+            const hasHyphenInLastName = baseLastName.includes('-');
+            
+            if (hasHyphenInLastName && suffixStr) {
+                const [lastPart1, lastPart2] = baseLastName.split('-');
+                variations.push(fullNameTrimmed);
+                variations.push(`${firstName} ${baseLastName}`);
+                variations.push(`${firstName} ${lastPart2}`);
+                variations.push(`${firstName} ${lastPart1}`);
+            } else if (hasHyphenInLastName && !suffixStr) {
+                const [lastPart1, lastPart2] = baseLastName.split('-');
+                variations.push(fullNameTrimmed);
+                variations.push(`${firstName} ${lastPart2}`);
+                variations.push(`${firstName} ${lastPart1}`);
+            } else if (suffixStr) {
+                variations.push(fullNameTrimmed);
+                variations.push(`${firstName} ${baseLastName}`);
+            } else {
+                variations.push(fullNameTrimmed);
+            }
+            
+            return variations;
+        }
+
+        function generateBkVariant(caseNumber) {
+            if (caseNumber.includes(':')) {
+                const [prefix, rest] = caseNumber.split(':');
+                if (!rest.includes('-bk-')) {
+                    const parts = rest.split('-');
+                    if (parts.length === 2) {
+                        return `${prefix}:${parts[0]}-bk-${parts[1]}`;
+                    }
+                }
+                return caseNumber;
+            } else {
+                if (!caseNumber.includes('-bk-')) {
+                    const parts = caseNumber.split('-');
+                    if (parts.length === 2) {
+                        return `${parts[0]}-bk-${parts[1]}`;
+                    }
+                }
+                return caseNumber;
+            }
+        }
+
+        function generateSheetEntries(debtor1, debtor2) {
+            const entries = [];
+            const debtor1Variations = generateNameVariations(debtor1);
+            const debtor2Variations = debtor2 ? generateNameVariations(debtor2) : [];
+            
+            debtor1Variations.forEach(variation => {
+                entries.push({ name: extractNameParts(variation), isDebtor2: false });
+            });
+            
+            debtor2Variations.forEach(variation => {
+                entries.push({ name: extractNameParts(variation), isDebtor2: true });
+            });
+            
+            return entries;
+        }
+
+        function generateRandomData() {
+            const currentYear = new Date().getFullYear();
+            const yearSuffix = (currentYear % 100).toString().padStart(2, '0');
+            const randomNum = Math.floor(Math.random() * 100000).toString().padStart(5, '0');
+            const caseNumber = `${yearSuffix}-${randomNum}`;
+            
+            const randomUser = getRandomElement(mockUsers);
+            const debtor1 = `${randomUser.firstName} ${randomUser.lastName}`;
+            const debtor1State = randomUser.state;
+            
+            const debtor2 = Math.random() < 0.6 ? generateName() : null;
+            const state = debtor1State;
+            const ssn = '123-45-6789';
+            const today = new Date();
+            const filingDate = new Date(today.getTime() - Math.random() * 30 * 24 * 60 * 60 * 1000);
+            const month = (filingDate.getMonth() + 1).toString().padStart(2, '0');
+            const day = filingDate.getDate().toString().padStart(2, '0');
+            const year = filingDate.getFullYear();
+
+            const caseData = {
+                debtor1,
+                debtor2,
+                ssn,
+                state,
+                caseNumber,
+                filingDate: `${month}/${day}/${year}`
+            };
+
+            displayPDFPreview(caseData);
+            simulateExtraction(caseData);
+        }
+
+        function displayPDFPreview(data) {
+            const ssn1Last4 = data.ssn.split('-')[2];
+            const ssn2Last4 = data.ssn.split('-')[2];
+            
+            let html = `<div class="pdf-header">UNITED STATES BANKRUPTCY COURT<br>Official Form 309A - Notice of Chapter 7 Bankruptcy Case</div>`;
+            html += `<div class="pdf-section"><div class="pdf-field"><div class="pdf-label">DEBTOR 1 - Full Name</div><div class="pdf-value">${data.debtor1}</div></div><div class="pdf-field"><div class="pdf-label">Debtor 1 - Last 4 digits SSN</div><div class="pdf-value">___-__-${ssn1Last4}</div></div></div>`;
+            
+            if (data.debtor2) {
+                html += `<div class="pdf-section"><div class="pdf-field"><div class="pdf-label">DEBTOR 2 - Full Name (Spouse)</div><div class="pdf-value">${data.debtor2}</div></div><div class="pdf-field"><div class="pdf-label">Debtor 2 - Last 4 digits SSN</div><div class="pdf-value">___-__-${ssn2Last4}</div></div></div>`;
+            }
+            
+            html += `<div class="pdf-section"><div class="pdf-field"><div class="pdf-label">United States Bankruptcy Court</div><div class="pdf-value">District of ${data.state}</div></div><div class="pdf-field"><div class="pdf-label">Case Number</div><div class="pdf-value">${data.caseNumber}</div></div></div>`;
+            html += `<div class="pdf-section"><div class="pdf-field" style="grid-column: 1 / -1;"><div class="pdf-label">Date Case Filed (Chapter 7)</div><div class="pdf-value">${data.filingDate}</div></div></div>`;
+            
+            document.getElementById('pdfPreview').innerHTML = html;
+        }
+
+        function simulateExtraction(data) {
+            const logElement = document.getElementById('extractionLog');
+            logElement.innerHTML = '';
+
+            const timestamp = new Date().toLocaleTimeString();
+            const ssn1Last4 = data.ssn.split('-')[2];
+            const ssn2Last4 = data.debtor2 ? data.ssn.split('-')[2] : null;
+            const ssnCombined = data.debtor2 ? `${ssn1Last4}, ${ssn2Last4}` : ssn1Last4;
+            const bkCaseNumber = generateBkVariant(data.caseNumber);
+
+            addExtractionStep(0, timestamp, 'Scanning PDF', `Form_309A_${data.state}_${data.caseNumber}.pdf`);
+            
+            setTimeout(() => addExtractionStep(1, timestamp, 'Extracted', `Case Number: ${data.caseNumber}`), 400);
+            setTimeout(() => addExtractionStep(2, timestamp, 'Extracted', `SSN (Last 4): ${ssnCombined}`), 800);
+            setTimeout(() => addExtractionStep(3, timestamp, 'Extracted', `State: ${data.state}`), 1200);
+            setTimeout(() => addExtractionStep(4, timestamp, 'Formatting', `Case Number variant: ${bkCaseNumber}`), 1600);
+            setTimeout(() => addExtractionStep(5, timestamp, 'Processing', `Extracting debtor names...`), 2000);
+            
+            setTimeout(() => {
+                const extractedDebtor1 = extractNameParts(data.debtor1);
+                const extractedDebtor2 = data.debtor2 ? extractNameParts(data.debtor2) : null;
+                const formattedNames = extractedDebtor2 ? `${extractedDebtor1}, ${extractedDebtor2}` : extractedDebtor1;
+                addExtractionStep(6, timestamp, 'Extracted Names', formattedNames);
+            }, 2400);
+
+            setTimeout(() => {
+                addExtractionStep(7, timestamp, 'Complete', 'Ready to upload to Google Sheets');
+                const sheetEntries = generateSheetEntries(data.debtor1, data.debtor2);
+                addRowsToSheet(timestamp, data.caseNumber, ssnCombined, data.state, sheetEntries, data.debtor1, data.debtor2);
+                setTimeout(() => {
+                    simulateDatabaseMatching(data.debtor1, data.debtor2, ssnCombined, data.state);
+                }, 500);
+            }, 2800);
+        }
+
+        function addExtractionStep(index, timestamp, action, value) {
+            const logElement = document.getElementById('extractionLog');
+            if (logElement.children.length === 1 && logElement.children[0].textContent.includes('Waiting')) {
+                logElement.innerHTML = '';
+            }
+            const item = document.createElement('div');
+            item.className = 'extraction-item';
+            item.innerHTML = `<span style="color: #667eea; font-weight: 600;">[${timestamp}] ${action}:</span> <span style="color: #555;">${value}</span>`;
+            logElement.appendChild(item);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        function addRowsToSheet(timestamp, caseNumber, ssnCombined, state, nameEntries, debtor1, debtor2) {
+            const tbody = document.querySelector('#mockSheet tbody');
+            
+            if (tbody.children.length === 1 && tbody.children[0].classList.contains('placeholder-row')) {
+                tbody.innerHTML = '';
+            }
+
+            const formattedTime = new Date().toLocaleString();
+            const ssn1 = ssnCombined.split(', ')[0];
+            const ssn2 = ssnCombined.split(', ')[1] || ssn1;
+
+            nameEntries.forEach((entry) => {
+                const row = document.createElement('tr');
+                const ssn = entry.isDebtor2 ? ssn2 : ssn1;
+                
+                row.innerHTML = `
+                    <td>${formattedTime}</td>
+                    <td>${caseNumber}</td>
+                    <td>${ssn}</td>
+                    <td colspan="4" style="text-align: center;">${entry.name}</td>
+                    <td>${state}</td>
+                    <td class="match-cell" style="text-align: center; font-weight: 600;">⏳</td>
+                `;
+                tbody.insertBefore(row, tbody.firstChild);
+            });
+
+            while (tbody.children.length > 20) {
+                tbody.removeChild(tbody.lastChild);
+            }
+        }
+
+        function simulateDatabaseMatching(debtor1, debtor2, ssnCombined, state) {
+            const ssn1 = ssnCombined.split(', ')[0];
+            const ssn2 = debtor2 ? ssnCombined.split(', ')[1] : null;
+            
+            const debtor1Variations = generateNameVariations(debtor1);
+            const debtor2Variations = debtor2 ? generateNameVariations(debtor2) : [];
+            
+            let queryIndex = 0;
+            
+            const tbody = document.querySelector('#mockSheet tbody');
+            const allRows = Array.from(tbody.querySelectorAll('tr'));
+            let rowCounter = 0;
+            
+            debtor1Variations.forEach((variation) => {
+                const extractedFirst = extractNameParts(variation).split(' ')[0];
+                const extractedLast = extractNameParts(variation).split(' ').slice(1).join(' ');
+                const displayName = `${extractedFirst} ${extractedLast}`;
+                
+                const query = `SELECT * FROM users WHERE first_name = '${extractedFirst}' AND last_name = '${extractedLast}' AND ssn_last4 = '${ssn1}' AND state = '${state}';`;
+                
+                addMatchLogEntry(`Executing query for ${displayName}`);
+                addMatchLogEntry(query);
+                
+                const currentRow = allRows[rowCounter];
+                
+                setTimeout(() => {
+                    let match = mockUsers.find(u => 
+                        u.firstName.toLowerCase() === extractedFirst.toLowerCase() &&
+                        u.lastName.toLowerCase() === extractedLast.toLowerCase() &&
+                        u.ssn4 === ssn1 &&
+                        u.state === state
+                    );
+                    
+                    if (match) {
+                        addMatchLogEntry(`✓ Match found: User ID ${match.id}`);
+                        highlightMatchInTable(match.id);
+                    } else {
+                        addMatchLogEntry(`✗ No match for ${displayName}`);
+                    }
+                    
+                    if (currentRow) {
+                        const matchCell = currentRow.querySelector('.match-cell');
+                        if (matchCell) {
+                            if (match) {
+                                matchCell.textContent = '✓ Found';
+                                matchCell.style.color = '#4caf50';
+                            } else {
+                                matchCell.textContent = '✗ Not Found';
+                                matchCell.style.color = '#f44336';
+                            }
+                        }
+                    }
+                }, 400 + (queryIndex * 500));
+                
+                queryIndex++;
+                rowCounter++;
+            });
+            
+            debtor2Variations.forEach((variation) => {
+                const extractedFirst = extractNameParts(variation).split(' ')[0];
+                const extractedLast = extractNameParts(variation).split(' ').slice(1).join(' ');
+                const displayName = `${extractedFirst} ${extractedLast}`;
+                
+                const query = `SELECT * FROM users WHERE first_name = '${extractedFirst}' AND last_name = '${extractedLast}' AND ssn_last4 = '${ssn2}' AND state = '${state}';`;
+                
+                setTimeout(() => {
+                    addMatchLogEntry(`Executing query for ${displayName}`);
+                    addMatchLogEntry(query);
+                }, 400 + (queryIndex * 500));
+                
+                const currentRow = allRows[rowCounter];
+                
+                setTimeout(() => {
+                    let match = mockUsers.find(u => 
+                        u.firstName.toLowerCase() === extractedFirst.toLowerCase() &&
+                        u.lastName.toLowerCase() === extractedLast.toLowerCase() &&
+                        u.ssn4 === ssn2 &&
+                        u.state === state
+                    );
+                    
+                    if (match) {
+                        addMatchLogEntry(`✓ Match found: User ID ${match.id}`);
+                        highlightMatchInTable(match.id);
+                    } else {
+                        addMatchLogEntry(`✗ No match for ${displayName}`);
+                    }
+                    
+                    if (currentRow) {
+                        const matchCell = currentRow.querySelector('.match-cell');
+                        if (matchCell) {
+                            if (match) {
+                                matchCell.textContent = '✓ Found';
+                                matchCell.style.color = '#4caf50';
+                            } else {
+                                matchCell.textContent = '✗ Not Found';
+                                matchCell.style.color = '#f44336';
+                            }
+                        }
+                    }
+                }, 700 + (queryIndex * 500));
+                
+                queryIndex++;
+                rowCounter++;
+            });
+        }
+
+        function addMatchLogEntry(message) {
+            const matchLog = document.getElementById('matchLog');
+            const entry = document.createElement('div');
+            entry.className = 'extraction-item';
+            entry.style.fontSize = '0.8em';
+            
+            if (message.includes('SELECT')) {
+                entry.innerHTML = `<span style="color: #666; font-family: 'Courier New', monospace;">${message}</span>`;
+            } else if (message.includes('✓')) {
+                entry.innerHTML = `<span style="color: #4caf50; font-weight: 600;">${message}</span>`;
+            } else if (message.includes('✗')) {
+                entry.innerHTML = `<span style="color: #f44336; font-weight: 600;">${message}</span>`;
+            } else {
+                entry.innerHTML = `<span style="color: #667eea; font-weight: 600;">${message}</span>`;
+            }
+            
+            matchLog.appendChild(entry);
+            matchLog.scrollTop = matchLog.scrollHeight;
+        }
+
+        function highlightMatchInTable(userId) {
+            const rows = document.querySelectorAll('#matchTableBody tr');
+            rows.forEach(row => {
+                const idCell = row.cells[0];
+                if (idCell && parseInt(idCell.textContent) === userId) {
+                    row.style.background = '#c8e6c9';
+                    row.style.fontWeight = '600';
+                }
+            });
+        }
+
+        function initializeMockUserTable() {
+            const tbody = document.getElementById('matchTableBody');
+            mockUsers.forEach(user => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.id}</td>
+                    <td>${user.firstName}</td>
+                    <td>${user.lastName}</td>
+                    <td>${user.ssn4}</td>
+                    <td>${user.state}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        window.addEventListener('load', function() {
+            initializeMockUserTable();
+        });
+    </script>
+</body>
+</html>
